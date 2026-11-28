@@ -187,7 +187,7 @@ body{background:var(--night);color:var(--chalk);font-family:var(--body);overflow
 .mode b{display:block;font-family:var(--display);font-size:22px;letter-spacing:.02em;font-weight:400}
 .mode span{display:block;font-weight:700;font-size:16px;opacity:.88;margin-top:2px}
 .mode .ar{display:grid;place-items:center;opacity:.85}
-.mode.single{--mc:#d92a24}.mode.career{--mc:#1b8c4a}.mode.online{--mc:#2a5fd6}
+.mode.single{--mc:#d92a24}.mode.career{--mc:#1b8c4a}.mode.online{--mc:#2a5fd6}.mode.daily{--mc:#0f9c8c}
 .link{justify-self:center;background:none;border:0;color:var(--chalk);font-family:var(--display);font-size:13px;letter-spacing:.08em;text-decoration:underline;text-underline-offset:4px;cursor:pointer;padding:6px}
 .subhead{display:flex;align-items:center;gap:12px}
 .subhead h2{flex:1;margin:0;font-family:var(--display);font-size:clamp(22px,6vw,32px);transform:skewX(-8deg);color:var(--chalk);text-shadow:3px 3px 0 var(--home);font-weight:400}
@@ -219,7 +219,7 @@ body{background:var(--night);color:var(--chalk);font-family:var(--body);overflow
 .bigcode{font-family:var(--display);font-size:44px;letter-spacing:.25em;color:var(--flare)}
 .status{font-weight:700;font-size:17px;color:var(--flare);min-height:22px}
 @media (pointer:coarse){.sheet.menu{gap:11px}.mode{padding:11px 14px}.mode b{font-size:19px}.mode span{font-size:14px}.logo{font-size:56px}}
-@media (pointer:coarse) and (orientation:landscape){.slot{grid-template-columns:auto auto;column-gap:8px;padding:5px 8px}.slot small{grid-column:1/3}.slot i{font-size:26px}.tcard{padding:4px 2px}.tcard i{font-size:20px}.sheet .intro{font-size:15px}.modes{grid-template-columns:repeat(3,1fr)}.mode{grid-template-columns:1fr;justify-items:center;text-align:center}.mode .ar{display:none}.logo{font-size:44px}}
+@media (pointer:coarse) and (orientation:landscape){.slot{grid-template-columns:auto auto;column-gap:8px;padding:5px 8px}.slot small{grid-column:1/3}.slot i{font-size:26px}.tcard{padding:4px 2px}.tcard i{font-size:20px}.sheet .intro{font-size:15px}.modes{grid-template-columns:repeat(3,1fr)}.modes:has(.daily){grid-template-columns:repeat(4,1fr)}.mode{grid-template-columns:1fr;justify-items:center;text-align:center}.mode .ar{display:none}.logo{font-size:44px}}
 .clipbtn{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:6;font-family:var(--display);font-size:14px;
   background:#ffd84a;color:var(--night);border:0;padding:10px 14px;cursor:pointer;transform:skewX(-8deg);box-shadow:4px 4px 0 var(--night)}
 .clipbtn.rec{background:#e8322b;color:#fff}
@@ -798,7 +798,7 @@ const CLUBS=[
 const MZ=()=>window.Monetize||null;
 // Firebase Analytics in the phone app (analytics.js); does nothing on the web.
 const track=(name,params)=>{if(AUTO)return;try{window.Analytics&&window.Analytics.track(name,params);}catch(e){}};
-const matchMode=()=>NET.on?'online':tourMatch?'career':'single';
+const matchMode=()=>NET.on?'online':tourMatch?'career':dailyMatch?'daily':'single';
 const dayStr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const TODAY=()=>dayStr(new Date());
 const KITS={alt1:{n:'AWAY WHITE',col:'#f3efe2',dark:'#9a968a',shorts:'#16191f',price:600},alt2:{n:'NIGHT KIT',col:'#1c1f26',dark:'#000000',shorts:'#b6ff3a',price:600},
@@ -846,7 +846,7 @@ const TOUR=[
   {name:'JUNGLE',icon:'🌴',stad:'home_gorillas',opp:['tigers','ninjas','gorillas'],prize:['team_gorillas','team_ninjas','team_tigers','stadium_volcano_bowl']},
   {name:'THE OCEAN',icon:'🐬',stad:'home_dolphins',opp:['pirates','sharks','dolphins'],prize:['team_dolphins','team_pirates','team_sharks','stadium_reef']},
   {name:'SPACE FINALS',icon:'👽',stad:'home_aliens',opp:['robots','astronauts','aliens'],prize:['team_aliens','team_robots','team_astronauts'],coins:3000}];
-let tourMatch=null,savedOpp=null,AIDIFF=1,stadOverride=null;
+let tourMatch=null,savedOpp=null,AIDIFF=1,stadOverride=null,dailyMatch=null;
 function tourState(){if(!wallet.tour||typeof wallet.tour.r!=='number')wallet.tour={r:0,m:0};return wallet.tour;}
 function saveWallet(){try{localStorage.setItem('studsWallet',JSON.stringify(wallet));}catch(e){}refreshCoins();}
 const owned=id=>wallet.owned.includes(id)||/_classic$|stadium_home$|^kit_.*_home$/.test(id)||id==='team_hooligans'||id==='team_penguins';
@@ -1291,10 +1291,11 @@ function openHome(){paused=false;if(state!=='title'){stopDance(true);endTour();s
   showMenu('<div class="hrow"><span class="coins"></span><span style="flex:1"></span><button type="button" class="shopbtn" id="shopBtn">SHOP</button><button type="button" class="iconbtn" id="setBtn" aria-label="Settings">⚙</button></div>'+
     '<h1 class="logo logoimg"><img src="logo.png" srcset="logo.png 1x, logo@2x.png 2x" alt="Studs Up: Red Card Football" onerror="this.parentNode.classList.remove(\'logoimg\');this.parentNode.innerHTML=\'STUDS <em>UP</em><small>RED CARD FOOTBALL</small>\'"></h1>'+
     '<div class="modes">'+modeBtn('career','🏆','CAREER',prog+(ts.r<TOUR.length?'</span><span class="pips">'+[0,1,2].map(j=>'<i'+(j<ts.m?' class="on"':'')+'></i>').join(''):''),'','--mc:#ffc23a;--zbg:url('+WT_ART[Math.min(ts.r,TOUR.length-1)]+')')+
+      (dailyDone()?'':(()=>{const d=dailyMatchDef(),o=dmOpp(d);return modeBtn('daily','📅','DAILY MATCH','VS '+CLUBS[o].name+' · '+d.twist.name,'<img src="teams/'+CLUBS[o].key+'.webp" alt="" onerror="this.remove()">','');})())+
       modeBtn('single','⚽','SINGLE MATCH','Any two teams, one match','<img src="teams/'+me.key+'.webp" alt="" onerror="this.remove()">','--mc:'+me.col)+
       modeBtn('online','📶','1V1 ONLINE','Play a friend with a room code','<img src="teams/'+me.key+'.webp" alt="" onerror="this.remove()"><img src="teams/'+CLUBS[pickOpp].key+'.webp" alt="" onerror="this.remove()">','--mc:#3c86ff')+'</div>'+
     '<button type="button" class="link" id="howBtn">HOW TO PLAY</button>','menu home');
-  sheet.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{initAudio();({single:openSingle,career:openTour,online:openOnline})[b.dataset.m]();});
+  sheet.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{initAudio();({single:openSingle,career:openTour,online:openOnline,daily:()=>adBreak(startDaily)})[b.dataset.m]();});
   document.getElementById('setBtn').onclick=()=>{initAudio();openSettings();};
   document.getElementById('howBtn').onclick=()=>{initAudio();showMenu(subHead('HOW TO PLAY')+HOWTO);};}
 function openSettings(){showMenu(subHead('SETTINGS')+'<div class="setlist">'+quickRows()+setRow('REFEREE','ref',REFS,refMode)+setRow('VIBRATE','buzz',['ON','OFF'],buzzOn?0:1)+'</div>'+
@@ -1372,7 +1373,26 @@ const clubIdx=k=>CLUBS.findIndex(c=>c.key===k);
 const prizeName=id=>{const t=CLUBS.find(c=>'team_'+c.key===id);if(t)return t.name;const st=CATALOG.stadiums.find(x=>x.id===id);return st?st.name:id;};
 // Opponent for a tour match; if it is your own team, the region sends someone else.
 function tourOpp(r,m){const RG=TOUR[r],me=CLUBS[pickMe].key;let k=RG.opp[m];if(k===me)k=me==='hooligans'?'penguins':'hooligans';return clubIdx(k);}
-function endTour(){tourMatch=null;AIDIFF=1;stadOverride=null;if(savedOpp!=null){pickOpp=savedOpp;savedOpp=null;}}
+// ---------- Daily Match ----------
+// One opponent and one twist a day, the same for everyone. The first finished daily match each day pays a bonus.
+const DM_TWISTS=[
+  {id:'ice',name:'FROZEN LAKE',tip:'Slippery ice pitch',stad:'stadium_ice_rink'},
+  {id:'mud',name:'MUD BATH',tip:'Heavy mud pitch',stad:'stadium_rainy_rec'},
+  {id:'fury',name:'FURY FRENZY',tip:'Both teams start with full Fury',fury:1},
+  {id:'boss',name:'BOSS FIGHT',tip:'Tougher opponent, double bonus',diff:1.2,bonus:2},
+  {id:'coins',name:'COIN RUSH',tip:'Every coin counts double',coin:2}];
+const DM_PAY={win:250,draw:100,loss:50};
+function dailyMatchDef(day){day=day||TODAY();let a=parseInt(day.replace(/-/g,''),10)*7919;
+  const r=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+  return{day,opp:Math.floor(r()*CLUBS.length),twist:DM_TWISTS[Math.floor(r()*DM_TWISTS.length)]};}
+const dmOpp=d=>d.opp===pickMe?(d.opp+1)%CLUBS.length:d.opp;
+const dailyDone=()=>loadOpt('studsDailyMatch')===TODAY();
+function startDaily(){initAudio();goLandscape();endTour();const d=dailyMatchDef();
+  if(savedOpp==null)savedOpp=pickOpp;pickOpp=dmOpp(d);stadOverride=d.twist.stad||null;AIDIFF=d.twist.diff||1;dailyMatch=d;
+  track('daily_match_start',{twist:d.twist.id,opponent:CLUBS[pickOpp].key});
+  applyTeams();versus('DAILY MATCH · '+d.twist.name,()=>{hideMenu();newMatch();if(d.twist.fury){TEAMS[0].fury=TEAMS[1].fury=100;}
+    banner('DAILY MATCH',d.twist.name+' · '+d.twist.tip.toUpperCase(),2.4);});}
+function endTour(){tourMatch=null;dailyMatch=null;AIDIFF=1;stadOverride=null;if(savedOpp!=null){pickOpp=savedOpp;savedOpp=null;}}
 function startTour(){const ts=tourState();if(ts.r>=TOUR.length){openTour();return;}
   if(savedOpp==null)savedOpp=pickOpp;tourMatch={r:ts.r,m:ts.m};pickOpp=tourOpp(ts.r,ts.m);stadOverride=TOUR[ts.r].stad;AIDIFF=0.82+ts.r*0.07+ts.m*0.05;
   applyTeams();versus(TOUR[ts.r].name+' · MATCH '+(ts.m+1)+'/3',()=>{hideMenu();newMatch();banner(TOUR[ts.r].name,'MATCH '+(ts.m+1)+' OF 3'+(ts.m===2?' · BOSS':'')+' · VS '+TEAMS[1].name,2.2);});}
@@ -1681,7 +1701,7 @@ function remList(){const st=wallet.daily.day===TODAY()?wallet.daily.streak%7:0,t
   if(ts.r<TOUR.length){const RG=TOUR[ts.r],left=3-ts.m;
     list.push({id:102,title:RG.icon+' '+remTC(RG.name)+' is waiting',body:left+' more win'+(left>1?'s':'')+' to unlock '+remTC(RG.prize.map(prizeName).join(', '))+'.',schedule:{at:remAt(3)},isExactNotification:false});}
   else list.push({id:102,title:'The world champions are getting rusty',body:'Come back and remind them who is boss.',schedule:{at:remAt(3)},isExactNotification:false});
-  list.push({id:103,title:'The ref has forgotten your face 😇',body:'Clean slate. Come back and flatten somebody.',schedule:{at:remAt(7)},isExactNotification:false});
+  {const d=dailyMatchDef(dayStr(remAt(7)));list.push({id:103,title:'The ref has forgotten your face 😇',body:"Today's Daily Match: "+remTC(CLUBS[dmOpp(d)].name)+' · '+remTC(d.twist.name)+'. Come back and flatten somebody.',schedule:{at:remAt(7)},isExactNotification:false});}
   return list;}
 async function remSchedule(ask){const ln=LN();if(!ln)return;
   try{let p=await ln.checkPermissions();
@@ -1731,7 +1751,7 @@ function fullTime(){
   track('match_end',{mode:matchMode(),result:a>b?'win':a<b?'loss':'draw',goals_for:a,goals_against:b,big_hits:matchHits,matches_played:(wallet.matches||0)+1});
   // ads (and the consent form where the law needs one) start after the first finished match, not at launch
   setTimeout(()=>{try{MZ()&&MZ().startAds&&MZ().startAds();}catch(e){}},1500);
-  const wasTour=tourMatch;let tourWin=0,tourMsg='',conq=-1;
+  const wasTour=tourMatch,wasDaily=dailyMatch;let tourWin=0,tourMsg='',conq=-1,dmBonus=0,dmCoin=0;
   let gotTeam=null;
   if(wasTour){const ts=tourState();const nextUp=winPrize(wasTour.r,wasTour.m);
     if(a>b&&ts.r===wasTour.r&&ts.m===wasTour.m){tourWin=50*(ts.r+1);const fresh=nextUp.filter(id=>!owned(id));nextUp.forEach(grantOwn);ts.m++;
@@ -1743,7 +1763,13 @@ function fullTime(){
         tourMsg='<div class="ft-tour"><b>'+RG.icon+' '+RG.name+' CONQUERED!</b><span>Unlocked '+(fresh.length?fresh:RG.prize).map(prizeName).join(', ')+(RG.coins?' and '+RG.coins.toLocaleString()+' coins':'')+'. They are yours to use for free.</span></div>';}}
     else if(a<=b)tourMsg='<div class="ft-tour"><b>SO CLOSE</b><span>Win this one to unlock '+nextUp.map(prizeName).join(', ')+'.</span></div>';
     endTour();}
-  const res=a>b?100:a===b?50:30,gl=a*10,cs=b===0?20:0,hits=Math.min(50,matchHits*5),earned=res+gl+cs+hits+tourWin;addCoins(earned);
+  const res=a>b?100:a===b?50:30,gl=a*10,cs=b===0?20:0,hits=Math.min(50,matchHits*5);
+  if(wasDaily){dmCoin=(res+gl+cs+hits)*((wasDaily.twist.coin||1)-1);
+    if(!dailyDone()){dmBonus=(a>b?DM_PAY.win:a===b?DM_PAY.draw:DM_PAY.loss)*(wasDaily.twist.bonus||1);saveOpt('studsDailyMatch',TODAY());
+      track('daily_match_end',{twist:wasDaily.twist.id,result:a>b?'win':a<b?'loss':'draw'});}
+    tourMsg='<div class="ft-tour"><b>📅 DAILY MATCH · '+wasDaily.twist.name+'</b><span>'+(dmBonus?'Bonus +'+dmBonus+' coins. ':'')+'A new opponent and twist tomorrow.</span></div>';
+    endTour();}
+  const earned=res+gl+cs+hits+tourWin+dmBonus+dmCoin;addCoins(earned);
   const row=(l,v)=>'<div><span>'+l+'</span><b>+'+v+'</b></div>';
   let askRate=a>b&&!NET.on&&(wallet.matches||0)>=2;const canAd=!!MZ()&&wallet.ads.rewarded<6;
   // after a win: the store's own review pop-up when the app has it (up to 3 times, a week apart; Apple/Google decide if it shows), our one-time strip otherwise
@@ -1751,10 +1777,10 @@ function fullTime(){
     const now=Date.now();if(st.n<3&&now-(st.t||0)>6048e5){st.n++;st.t=now;saveOpt('studsRateNative',JSON.stringify(st));setTimeout(()=>IAR().requestReview().catch(()=>{}),1200);}}
   else if(askRate){if(loadOpt('studsRateAsked'))askRate=false;else saveOpt('studsRateAsked','1');}
   const ftCard=(t,w)=>'<div class="ft-t'+(w?' win':'')+'" style="--c:'+TEAMS[t].col+'"><img src="teams/'+TEAMS[t].key+'.webp" alt="" onerror="this.remove()"><b>'+TEAMS[t].name+'</b></div>';
-  const ftK=wasTour?TOUR[wasTour.r].icon+' '+TOUR[wasTour.r].name+' · MATCH '+(wasTour.m+1)+'/3':NET.on?'1V1 ONLINE':'SINGLE MATCH';
+  const ftK=wasTour?TOUR[wasTour.r].icon+' '+TOUR[wasTour.r].name+' · MATCH '+(wasTour.m+1)+'/3':NET.on?'1V1 ONLINE':wasDaily?'DAILY MATCH':'SINGLE MATCH';
   sheet.innerHTML='<div class="ft-k">FULL TIME · '+ftK+'</div><div class="ft-l"><div class="ft-sc">'+ftCard(0,a>b)+'<div class="ft-n">'+a+'<i>–</i>'+b+'</div>'+ftCard(1,b>a)+'</div>'+
     '<div class="ft-v"><b>'+(a>b?'YOU WIN':a<b?'YOU LOSE':'DRAW')+'</b><span>'+verdict+'</span></div>'+tourMsg+'</div><div class="ft-r">'+
-    '<div class="earn">'+row(a>b?'Win':a===b?'Draw':'Loss',res)+(gl?row('Goals ×'+a,gl):'')+(cs?row('Clean sheet',cs):'')+(hits?row('Big hits',hits):'')+(tourWin?row('Tour win',tourWin):'')+
+    '<div class="earn">'+row(a>b?'Win':a===b?'Draw':'Loss',res)+(gl?row('Goals ×'+a,gl):'')+(cs?row('Clean sheet',cs):'')+(hits?row('Big hits',hits):'')+(tourWin?row('Tour win',tourWin):'')+(dmCoin?row('Coin Rush',dmCoin):'')+(dmBonus?row('Daily match',dmBonus):'')+
     '<div class="tot"><span>COINS</span><b id="earnTot">+'+earned+'</b></div></div>'+
     (askRate?'<div class="ratebox" id="rateBox"><span>ENJOYING STUDS UP? A QUICK RATING HELPS A LOT</span><button type="button" class="yes" id="rateYes">★ RATE IT</button><button type="button" class="no" id="rateNo">NOT NOW</button></div>':'')+
     '<div class="topbar"><span class="coins"></span>'+(canAd?'<button type="button" class="adbtn" id="dblBtn">📺 WATCH AD: DOUBLE COINS</button>':'')+'<button type="button" class="shopbtn" id="shopBtn">SHOP</button>'+(CLIP.blob?'<button type="button" class="adbtn" id="clipBtn3">📤 SHARE LAST GOAL</button>':'')+'</div>'+
