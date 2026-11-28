@@ -34,7 +34,7 @@ android {
         applicationId "com.studsup.game"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        // Bump versionCode 44by 1 for every upload to Google Play; versionName is what users see.
+        // Bump versionCode by 1 for every upload to Google Play; versionName is what users see.
         versionCode 44
         versionName "0.6.4"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
