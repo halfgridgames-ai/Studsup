@@ -87,43 +87,93 @@
   }
   if (loadState().adsStarted || loadState().interstitialCalls) startAds();
 
-  function once(event) {
+  // Ads are loaded ahead of time so they show at once when a match ends or a button is tapped.
+  // (Before, an ad was only requested at the moment it was needed, which was slow and rarely happened.)
+  var inter = { ready: false, loading: false, tries: 0, timer: 0 };
+  var reward = { ready: false, loading: false, tries: 0, timer: 0 };
+  function retryLater(slot, fn) {
+    // 30 s, 1 min, 2 min, then every 5 min while loads keep failing
+    slot.tries++;
+    clearTimeout(slot.timer);
+    slot.timer = setTimeout(fn, Math.min(5 * 60 * 1000, 30000 * Math.pow(2, slot.tries - 1)));
+  }
+  function loadInterstitial() {
+    if (inter.ready || inter.loading || owns('remove_ads')) return;
+    inter.loading = true;
+    AdMob.prepareInterstitial({ adId: ids.interstitial, isTesting: TEST, immersiveMode: true }).then(function () {
+      inter.loading = false; inter.ready = true; inter.tries = 0;
+    }, function (e) {
+      inter.loading = false;
+      console.warn('Monetize: interstitial did not load', e);
+      retryLater(inter, loadInterstitial);
+    });
+  }
+  function loadRewarded() {
+    if (reward.ready || reward.loading) return Promise.resolve();
+    reward.loading = true;
+    return AdMob.prepareRewardVideoAd({ adId: ids.rewarded, isTesting: TEST, immersiveMode: true }).then(function () {
+      reward.loading = false; reward.ready = true; reward.tries = 0;
+    }, function (e) {
+      reward.loading = false;
+      console.warn('Monetize: rewarded ad did not load', e);
+      retryLater(reward, loadRewarded);
+    });
+  }
+  function preload() {
+    startAds().then(function (ok) { if (ok) { loadInterstitial(); loadRewarded(); } });
+  }
+  if (adsPromise) preload();
+
+  // Waits for the first of several ad events, then removes all of their listeners.
+  function firstOf(events) {
+    var handles = [];
+    var done = false;
     return new Promise(function (resolve) {
-      var handle;
-      AdMob.addListener(event, function (arg) {
-        if (handle) handle.remove();
-        resolve(arg);
-      }).then(function (h) { handle = h; });
+      events.forEach(function (ev) {
+        AdMob.addListener(ev, function (arg) {
+          if (done) return;
+          done = true;
+          handles.forEach(function (h) { h.remove(); });
+          resolve({ event: ev, arg: arg });
+        }).then(function (h) { if (done) h.remove(); else handles.push(h); });
+      });
     });
   }
 
+  // The game decides WHEN an ad is due (see adDue in index.html); this only enforces Remove Ads,
+  // the gap between ads, and shows nothing if no ad has loaded yet (the player is never kept waiting).
   async function showInterstitial() {
-    if (owns('remove_ads')) return;
+    if (owns('remove_ads')) return false;
     var s = loadState();
-    s.interstitialCalls = (s.interstitialCalls || 0) + 1;
-    saveState(s);
-    // The game calls this after every 2nd match; skip the first call so a new player's first 3 matches are ad-free.
-    if (s.interstitialCalls < 2) return;
-    if (s.lastAdAt && Date.now() - s.lastAdAt < MIN_AD_GAP_MS) return;
-    if (!(await startAds())) return;
+    if (s.lastAdAt && Date.now() - s.lastAdAt < MIN_AD_GAP_MS) return false;
+    if (!(await startAds())) return false;
+    if (!inter.ready) { loadInterstitial(); return false; }
+    inter.ready = false;
     try {
-      await AdMob.prepareInterstitial({ adId: ids.interstitial, isTesting: TEST, immersiveMode: true });
-      var closed = Promise.race([once('interstitialAdDismissed'), once('interstitialAdFailedToShow')]);
+      var closed = firstOf(['interstitialAdDismissed', 'interstitialAdFailedToShow']);
       await AdMob.showInterstitial();
-      await closed;
-      s = loadState(); s.lastAdAt = Date.now(); saveState(s);
+      var r = await closed;
+      if (r.event === 'interstitialAdDismissed') { s = loadState(); s.lastAdAt = Date.now(); saveState(s); }
+      return r.event === 'interstitialAdDismissed';
     } catch (e) {
       console.warn('Monetize: interstitial failed', e);
+      return false;
+    } finally {
+      loadInterstitial();
     }
   }
+
+  function rewardedReady() { return reward.ready; }
 
   async function showRewarded(placement) {
     if (!(await startAds())) return false;
     try {
-      await AdMob.prepareRewardVideoAd({ adId: ids.rewarded, isTesting: TEST, immersiveMode: true });
+      // Normally already loaded; if not, load it now (the button shows LOADING meanwhile).
+      if (!reward.ready) { await loadRewarded(); if (!reward.ready) return false; }
+      reward.ready = false;
       var rewarded = false;
       var h = await AdMob.addListener('onRewardedVideoAdReward', function () { rewarded = true; });
-      var closed = Promise.race([once('onRewardedVideoAdDismissed'), once('onRewardedVideoAdFailedToShow')]);
+      var closed = firstOf(['onRewardedVideoAdDismissed', 'onRewardedVideoAdFailedToShow']);
       await AdMob.showRewardVideoAd();
       await closed;
       h.remove();
@@ -131,6 +181,8 @@
     } catch (e) {
       console.warn('Monetize: rewarded ad failed (' + placement + ')', e);
       return false;
+    } finally {
+      loadRewarded();
     }
   }
 
@@ -212,7 +264,8 @@
 
   window.Monetize = {
     ready: function () { return storeReady.then(function () {}); },
-    startAds: function () { startAds(); },
+    startAds: function () { preload(); },
+    rewardedReady: rewardedReady,
     privacyOptionsRequired: function () { return privacyOptions; },
     showPrivacyOptions: showPrivacyOptions,
     showInterstitial: showInterstitial,
