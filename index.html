@@ -1116,8 +1116,14 @@ muteBtn.addEventListener('click',()=>{initAudio();toggleMute();muteBtn.blur();})
 const bannerEl=document.getElementById('banner');let bannerT=0;
 function banner(txt,sub,dur,html){netEv('b',txt,sub,dur,html);bannerEl.innerHTML=(html||'')+txt+(sub?'<small>'+sub+'</small>':'');bannerEl.hidden=false;bannerT=dur||1.2;}
 const overlay=document.getElementById('overlay'),sheet=document.getElementById('sheet');
-function bindGo(){const b=document.getElementById('goBtn');if(b)b.onclick=()=>{initAudio();b.blur();if(b.dataset.mode==='tour'){goLandscape();startTour();return;}if(b.dataset.mode==='net'){netRematch();return;}startSingle();};
-  const tb=document.getElementById('teamsBtn');if(tb)tb.onclick=()=>{initAudio();if(tb.dataset.mode==='tour')openTour();else{netLeave();openHome();}};
+// Between-match ad: shown at the break after full time, when the player taps to move on.
+const AD_FREE_MATCHES=2;let adDue=false;
+function adBreak(go){if(!adDue||!MZ()){go();return;}adDue=false;let left=false;const next=()=>{if(left)return;left=true;go();};
+  document.querySelectorAll('.ft-btns button').forEach(x=>x.disabled=true);
+  setTimeout(next,90000);// never strand the player if the ad never reports back
+  try{MZ().showInterstitial().then(shown=>{if(shown){wallet.lastInterstitialAt=Date.now();saveWallet();track('interstitial_shown',{});}},()=>{}).then(next);}catch(e){next();}}
+function bindGo(){const b=document.getElementById('goBtn');if(b)b.onclick=()=>{initAudio();b.blur();adBreak(()=>{if(b.dataset.mode==='tour'){goLandscape();startTour();return;}if(b.dataset.mode==='net'){netRematch();return;}startSingle();});};
+  const tb=document.getElementById('teamsBtn');if(tb)tb.onclick=()=>{initAudio();adBreak(()=>{if(tb.dataset.mode==='tour')openTour();else{netLeave();openHome();}});};
   const sb=document.getElementById('shopBtn');if(sb)sb.onclick=()=>{initAudio();openShop();};refreshCoins();}
 // ---------- menus ----------
 const DIFFS=[['EASY',0.8],['NORMAL',1],['HARD',1.22]];let diff=1;try{const v=localStorage.getItem('studsDiff');if(v!==null)diff=(+v||0)%3;}catch(e){}
@@ -1760,11 +1766,13 @@ function fullTime(){
    if(ry){ry.onclick=()=>{initAudio();rb.remove();openLink(LINKS.rate);};rn.onclick=()=>rb.remove();}}
   ftCheer(a>b,earned,conq);
   setTimeout(()=>remSchedule(!NET.on&&(wallet.matches||0)>=2),2500);
-  const db=document.getElementById('dblBtn');if(db)db.onclick=()=>{db.disabled=true;MZ().showRewarded('double_coins').then(ok=>{
-    if(ok){track('rewarded_ad_watched',{placement:'double_coins'});wallet.ads.rewarded++;addCoins(earned);db.textContent='DOUBLED! +'+earned;document.getElementById('earnTot').textContent='+'+earned*2;}else db.disabled=false;}).catch(()=>{db.disabled=false;});};
-  // interstitial after every 2nd finished match (the app applies its own limits and remove_ads)
+  const db=document.getElementById('dblBtn');if(db)db.onclick=()=>{db.disabled=true;if(MZ().rewardedReady&&!MZ().rewardedReady())db.textContent='📺 LOADING AD…';MZ().showRewarded('double_coins').then(ok=>{
+    if(ok){track('rewarded_ad_watched',{placement:'double_coins'});wallet.ads.rewarded++;addCoins(earned);db.textContent='DOUBLED! +'+earned;document.getElementById('earnTot').textContent='+'+earned*2;}else{db.disabled=false;db.textContent='📺 WATCH AD: DOUBLE COINS';}}).catch(()=>{db.disabled=false;db.textContent='📺 WATCH AD: DOUBLE COINS';});};
+  // From the 3rd finished match on, an ad is due; it shows when the player leaves this screen
+  // (REMATCH, NEXT MATCH, MAIN MENU, CAREER MAP), never over the score. Not in online 1v1.
+  // The app also keeps ads at least 3 minutes apart and skips them after Remove Ads.
   wallet.matches=(wallet.matches||0)+1;saveWallet();
-  if(MZ()&&wallet.matches%2===0)setTimeout(()=>{try{MZ().showInterstitial().catch(()=>{});wallet.lastInterstitialAt=Date.now();saveWallet();}catch(e){}},600);
+  adDue=!!MZ()&&!NET.on&&wallet.matches>AD_FREE_MATCHES;
 }
 // ---------- first-match coach ----------
 // The first match teaches one control at a time: a tip points at the button, waits until you use it, then the next one appears.
