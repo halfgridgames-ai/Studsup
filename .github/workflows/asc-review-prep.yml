@@ -36,7 +36,7 @@ jobs:
           VER: "0.6.4"
           BUILD: "115"
           NOTES: "New Daily Match: a new opponent and a new twist every day, from a frozen lake to a full-Fury free-for-all. Play it for bonus coins and come back tomorrow for the next one. You can now play sideways on your iPhone too."
-          STEP: submit   # Boss said "Send them" 29 Nov 18:32 UTC
+          STEP: status   # read-only; submitted 29 Nov 18:4x UTC
         run: python3 .github/asc-review/asc_release.py
       - name: Marble Mayhem 1.0.18
         env:
@@ -47,7 +47,7 @@ jobs:
           VER: "1.0.18"
           BUILD: "66"
           NOTES: "New Daily Race: a fresh course and a wild twist every day, from Banana Bonanza to Bee Swarm. Grab a podium for bonus coins and come back tomorrow for a new one. Left-handed? You can now swap the controls in Settings."
-          STEP: submit   # Boss said "Send them" 29 Nov 18:32 UTC
+          STEP: status   # read-only; submitted 29 Nov 18:4x UTC
         run: python3 .github/asc-review/asc_release.py
       - name: Featuring nominations
         env:
