@@ -27,18 +27,33 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           STEP: status   # read-only; 1.1.5 submitted 27 Nov 09:34 UTC
         run: python3 .github/asc-review/asc_kw115.py
-      - name: Studs Up 0.6.3
+      - name: Studs Up 0.6.4
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-          STEP: status
-        run: python3 .github/asc-review/asc_su063.py
+          BUNDLE: com.studsup.game
+          VER: "0.6.4"
+          BUILD: "115"
+          NOTES: "New Daily Match: a new opponent and a new twist every day, from a frozen lake to a full-Fury free-for-all. Play it for bonus coins and come back tomorrow for the next one. You can now play sideways on your iPhone too."
+          STEP: submit   # Boss said "Send them" 29 Nov 18:32 UTC
+        run: python3 .github/asc-review/asc_release.py
+      - name: Marble Mayhem 1.0.18
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUNDLE: com.halfgridgames.marblemayhem
+          VER: "1.0.18"
+          BUILD: "66"
+          NOTES: "New Daily Race: a fresh course and a wild twist every day, from Banana Bonanza to Bee Swarm. Grab a podium for bonus coins and come back tomorrow for a new one. Left-handed? You can now swap the controls in Settings."
+          STEP: submit   # Boss said "Send them" 29 Nov 18:32 UTC
+        run: python3 .github/asc-review/asc_release.py
       - name: Featuring nominations
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-          MODE: submit   # Boss said "Send them" 27 Nov 21:25 UTC
+          MODE: read   # submitted 27 Nov 21:25 UTC; read-only now
           SUBMIT_NAMES: "Studs Up: Red Card Football - App Store launch + World Tour|Marble Mayhem: Downhill Dash - new indie launch, now on iPad|Knot Wizard: Untangle Puzzle - new indie launch, now on iPad"
-        run: python3 .github/asc-review/asc_nominations.py && MODE=read python3 .github/asc-review/asc_nominations.py
+        run: python3 .github/asc-review/asc_nominations.py
