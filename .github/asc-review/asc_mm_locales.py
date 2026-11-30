@@ -53,6 +53,7 @@ for loc, t in T.items():
     if loc in have_i: r = api('PATCH', f"/v1/appInfoLocalizations/{have_i[loc]['id']}", {'data': {'type': 'appInfoLocalizations', 'id': have_i[loc]['id'], 'attributes': ia}})
     else: r = api('POST', '/v1/appInfoLocalizations', {'data': {'type': 'appInfoLocalizations', 'attributes': dict(ia, locale=loc), 'relationships': {'appInfo': {'data': {'type': 'appInfos', 'id': info['id']}}}}})
     print(' ', loc, 'name/subtitle', 'ok' if r else 'FAILED')
+    have_v = {l['attributes']['locale']: l for l in api('GET', f"/v1/appStoreVersions/{ver['id']}/appStoreVersionLocalizations")['data']}
     va = {'description': t['description'], 'keywords': t['keywords'], 'promotionalText': t['promo'], 'whatsNew': t['whatsNew'],
           'supportUrl': en.get('supportUrl') or 'https://halfgridgames-ai.github.io', 'marketingUrl': en.get('marketingUrl') or 'https://halfgridgames-ai.github.io'}
     if loc in have_v: r = api('PATCH', f"/v1/appStoreVersionLocalizations/{have_v[loc]['id']}", {'data': {'type': 'appStoreVersionLocalizations', 'id': have_v[loc]['id'], 'attributes': va}})
