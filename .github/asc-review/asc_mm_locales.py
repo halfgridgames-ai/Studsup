@@ -17,7 +17,7 @@ def api(method, path, body=None):
             d = r.read(); return json.loads(d) if d else {}
     except urllib.error.HTTPError as e:
         print('  !', method, path.split('?')[0], e.code, e.read().decode()[:1500]); return None
-app = api('GET', '/v1/apps?filter[bundleId]=com.halfgridgames.marblemayhem')['data'][0]
+app = api('GET', '/v1/apps?filter[bundleId]=' + os.environ.get('BUNDLE', 'com.halfgridgames.marblemayhem'))['data'][0]
 print('app', app['id'], 'primary', app['attributes'].get('primaryLocale'))
 infos = api('GET', f"/v1/apps/{app['id']}/appInfos")['data']
 for i in infos:
@@ -34,7 +34,7 @@ for v in vers[:1]:
         print('  SUPPORT', a.get('supportUrl'), 'MARKETING', a.get('marketingUrl')); print('  WHATSNEW', a.get('whatsNew'))
         print('  DESCRIPTION<<'); print(a.get('description')); print('  >>')
 if STEP != 'write': raise SystemExit(0)
-T = json.load(open(os.path.join(HERE, 'mm_locales.json')))
+T = json.load(open(os.path.join(HERE, os.environ.get('LOCALES', 'mm_locales.json'))))
 VER = os.environ['VER']; EN_NOTES = os.environ['EN_NOTES']
 ver = next((v for v in vers if v['attributes']['appStoreState'] in EDITABLE), None)
 if not ver:
@@ -49,7 +49,7 @@ have_i = {l['attributes']['locale']: l for l in api('GET', f"/v1/appInfos/{info[
 have_v = {l['attributes']['locale']: l for l in api('GET', f"/v1/appStoreVersions/{ver['id']}/appStoreVersionLocalizations")['data']}
 en = have_v.get('en-US', {}).get('attributes', {})
 for loc, t in T.items():
-    ia = {'name': t['name'], 'subtitle': t['subtitle'], 'privacyPolicyUrl': 'https://halfgridgames-ai.github.io/marble-mayhem/privacy.html'}
+    ia = {'name': t['name'], 'subtitle': t['subtitle'], 'privacyPolicyUrl': os.environ.get('PRIVACY', 'https://halfgridgames-ai.github.io/marble-mayhem/privacy.html')}
     if loc in have_i: r = api('PATCH', f"/v1/appInfoLocalizations/{have_i[loc]['id']}", {'data': {'type': 'appInfoLocalizations', 'id': have_i[loc]['id'], 'attributes': ia}})
     else: r = api('POST', '/v1/appInfoLocalizations', {'data': {'type': 'appInfoLocalizations', 'attributes': dict(ia, locale=loc), 'relationships': {'appInfo': {'data': {'type': 'appInfos', 'id': info['id']}}}}})
     print(' ', loc, 'name/subtitle', 'ok' if r else 'FAILED')
