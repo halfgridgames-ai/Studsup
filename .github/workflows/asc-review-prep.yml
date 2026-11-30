@@ -49,6 +49,13 @@ jobs:
           NOTES: "New Daily Race: a fresh course and a wild twist every day, from Banana Bonanza to Bee Swarm. Grab a podium for bonus coins and come back tomorrow for a new one. Left-handed? You can now swap the controls in Settings."
           STEP: status   # read-only; submitted 29 Nov 18:4x UTC
         run: python3 .github/asc-review/asc_release.py
+      - name: Marble Mayhem Portuguese + Spanish pages
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          STEP: status   # status = read-only; write = save pt-BR/es-MX text (never submits)
+        run: python3 .github/asc-review/asc_mm_locales.py
       - name: Featuring nominations
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
