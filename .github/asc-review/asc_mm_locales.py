@@ -35,8 +35,15 @@ for v in vers[:1]:
         print('  DESCRIPTION<<'); print(a.get('description')); print('  >>')
 if STEP != 'write': raise SystemExit(0)
 T = json.load(open(os.path.join(HERE, 'mm_locales.json')))
-info = next((i for i in infos if (i['attributes'].get('appStoreState') or i['attributes'].get('state')) in EDITABLE | {'PREPARE_FOR_SUBMISSION', 'READY_FOR_REVIEW'}), None)
+VER = os.environ['VER']; EN_NOTES = os.environ['EN_NOTES']
 ver = next((v for v in vers if v['attributes']['appStoreState'] in EDITABLE), None)
+if not ver:
+    r = api('POST', '/v1/appStoreVersions', {'data': {'type': 'appStoreVersions', 'attributes': {'platform': 'IOS', 'versionString': VER, 'releaseType': 'AFTER_APPROVAL'},
+             'relationships': {'app': {'data': {'type': 'apps', 'id': app['id']}}}}})
+    if not r: raise SystemExit(1)
+    ver = r['data']; print('  created version', VER)
+    infos = api('GET', f"/v1/apps/{app['id']}/appInfos")['data']
+info = next((i for i in infos if (i['attributes'].get('appStoreState') or i['attributes'].get('state')) in EDITABLE | {'PREPARE_FOR_SUBMISSION', 'READY_FOR_REVIEW'}), None)
 if not info or not ver: print('  no editable app info / version yet - nothing written'); raise SystemExit(1)
 have_i = {l['attributes']['locale']: l for l in api('GET', f"/v1/appInfos/{info['id']}/appInfoLocalizations")['data']}
 have_v = {l['attributes']['locale']: l for l in api('GET', f"/v1/appStoreVersions/{ver['id']}/appStoreVersionLocalizations")['data']}
@@ -51,3 +58,15 @@ for loc, t in T.items():
     if loc in have_v: r = api('PATCH', f"/v1/appStoreVersionLocalizations/{have_v[loc]['id']}", {'data': {'type': 'appStoreVersionLocalizations', 'id': have_v[loc]['id'], 'attributes': va}})
     else: r = api('POST', '/v1/appStoreVersionLocalizations', {'data': {'type': 'appStoreVersionLocalizations', 'attributes': dict(va, locale=loc), 'relationships': {'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': ver['id']}}}}})
     print(' ', loc, 'page text', 'ok' if r else 'FAILED')
+for loc, l in have_v.items():
+    if loc == 'en-US':
+        r = api('PATCH', f"/v1/appStoreVersionLocalizations/{l['id']}", {'data': {'type': 'appStoreVersionLocalizations', 'id': l['id'], 'attributes': {'whatsNew': EN_NOTES}}})
+        print('  en-US whats new', 'ok' if r else 'FAILED')
+builds = [b for b in api('GET', f"/v1/builds?filter[app]={app['id']}&filter[preReleaseVersion.version]={VER}&sort=-uploadedDate&limit=4")['data'] if b['attributes']['processingState'] == 'VALID']
+if builds:
+    b = builds[0]
+    if b['attributes'].get('usesNonExemptEncryption') is None:
+        api('PATCH', f"/v1/builds/{b['id']}", {'data': {'type': 'builds', 'id': b['id'], 'attributes': {'usesNonExemptEncryption': False}}})
+    r = api('PATCH', f"/v1/appStoreVersions/{ver['id']}/relationships/build", {'data': {'type': 'builds', 'id': b['id']}})
+    print('  attached build', b['attributes']['version'], 'ok' if r is not None else 'FAILED')
+else: print('  no VALID', VER, 'build yet - attach later')

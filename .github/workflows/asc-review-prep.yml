@@ -54,7 +54,9 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-          STEP: status   # status = read-only; write = save pt-BR/es-MX text (never submits)
+          STEP: write    # status = read-only; write = make 1.0.19 if needed, save pt-BR/es-MX text, attach build (never submits)
+          VER: "1.0.19"
+          EN_NOTES: "New App Store pages in Portuguese and Spanish. Same great racing: the Daily Race brings a fresh course and a wild twist every day, and left-handed players can swap the controls in Settings."
         run: python3 .github/asc-review/asc_mm_locales.py
       - name: Featuring nominations
         env:
