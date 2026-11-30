@@ -78,9 +78,9 @@ Use Safari or Chrome on the phone. Where a site looks cramped, choose
    new iOS app in AdMob, then `TEST = false`.
    The settings Rate link uses Apple's review pop-up on iPhone, and Share links to the Pages site
    until the App Store page exists.
-2b. **Firebase (iPhone)**: add an iOS app in the Firebase console with the bundle id above, download
-   `GoogleService-Info.plist` into `ios/App/App/` (and the Xcode target), and remove
-   the `ios.includePlugins` filter in `capacitor.config.json`. Until then the iPhone app runs without analytics.
+2b. **Firebase (iPhone)**: done. `ios/App/App/GoogleService-Info.plist` is in the Xcode target,
+   `@capacitor-firebase/analytics` is in `ios.includePlugins`, and the Podfile adds the plugin's
+   `Analytics` pod (its default `Lite` pod has no Firebase SDK, so analytics would stay silent without it).
 3. **In-app purchases**: App Store Connect -> the app -> **Monetization -> In-App Purchases**.
    Same ids as Play (`PRODUCTS` in `web-extra/monetize.js`): coin packs as Consumable, `remove_ads` and `starter_pack` as Non-Consumable. Each needs a display name, description and a review
    screenshot of the shop. Add them to the first app version when you submit it.
