@@ -59,6 +59,14 @@ jobs:
           VER: "1.0.19"
           EN_NOTES: "New App Store pages in Portuguese and Spanish. Same great racing: the Daily Race brings a fresh course and a wild twist every day, and left-handed players can swap the controls in Settings."
         run: python3 .github/asc-review/asc_mm_locales.py
+      - name: Submit Marble Mayhem 1.0.19
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUNDLE: com.halfgridgames.marblemayhem
+          VER: "1.0.19"   # Boss said 30 Nov 10:29 UTC "Just send all as you complete"
+        run: python3 .github/asc-review/asc_submit_version.py
       - name: Featuring nominations
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
