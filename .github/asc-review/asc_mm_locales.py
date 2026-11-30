@@ -49,7 +49,7 @@ have_i = {l['attributes']['locale']: l for l in api('GET', f"/v1/appInfos/{info[
 have_v = {l['attributes']['locale']: l for l in api('GET', f"/v1/appStoreVersions/{ver['id']}/appStoreVersionLocalizations")['data']}
 en = have_v.get('en-US', {}).get('attributes', {})
 for loc, t in T.items():
-    ia = {'name': t['name'], 'subtitle': t['subtitle'], 'privacyPolicyUrl': 'https://halfgridgames-ai.github.io/privacy/marble-mayhem.html'}
+    ia = {'name': t['name'], 'subtitle': t['subtitle'], 'privacyPolicyUrl': 'https://halfgridgames-ai.github.io/marble-mayhem/privacy.html'}
     if loc in have_i: r = api('PATCH', f"/v1/appInfoLocalizations/{have_i[loc]['id']}", {'data': {'type': 'appInfoLocalizations', 'id': have_i[loc]['id'], 'attributes': ia}})
     else: r = api('POST', '/v1/appInfoLocalizations', {'data': {'type': 'appInfoLocalizations', 'attributes': dict(ia, locale=loc), 'relationships': {'appInfo': {'data': {'type': 'appInfos', 'id': info['id']}}}}})
     print(' ', loc, 'name/subtitle', 'ok' if r else 'FAILED')
