@@ -4,6 +4,7 @@ name: App Store review prep
 on:
   push:
     branches: [asc-review-prep]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

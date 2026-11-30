@@ -71,3 +71,38 @@ if builds:
     r = api('PATCH', f"/v1/appStoreVersions/{ver['id']}/relationships/build", {'data': {'type': 'builds', 'id': b['id']}})
     print('  attached build', b['attributes']['version'], 'ok' if r is not None else 'FAILED')
 else: print('  no VALID', VER, 'build yet - attach later')
+# screenshots: one set per en-US device type (largest iPhone + iPad), files from mm-shots/<locale>/<iphone|ipad>/
+import hashlib, glob
+SHOTS = os.environ.get('SHOTS_DIR', os.path.join(HERE, 'mm-shots'))
+def upload_set(loc_id, dtype, files):
+    sets = {s['attributes']['screenshotDisplayType']: s for s in api('GET', f"/v1/appStoreVersionLocalizations/{loc_id}/appScreenshotSets")['data']}
+    s = sets.get(dtype)
+    if s:
+        have = api('GET', f"/v1/appScreenshotSets/{s['id']}/appScreenshots")['data']
+        if len(have) >= len(files): print('   ', dtype, 'already has', len(have)); return
+        for h in have: api('DELETE', f"/v1/appScreenshots/{h['id']}")
+    else:
+        s = api('POST', '/v1/appScreenshotSets', {'data': {'type': 'appScreenshotSets', 'attributes': {'screenshotDisplayType': dtype},
+                 'relationships': {'appStoreVersionLocalization': {'data': {'type': 'appStoreVersionLocalizations', 'id': loc_id}}}}})['data']
+    for f in files:
+        data = open(f, 'rb').read()
+        r = api('POST', '/v1/appScreenshots', {'data': {'type': 'appScreenshots', 'attributes': {'fileName': os.path.basename(f), 'fileSize': len(data)},
+                 'relationships': {'appScreenshotSet': {'data': {'type': 'appScreenshotSets', 'id': s['id']}}}}})
+        if not r: print('    reserve FAILED', f); continue
+        sid = r['data']['id']
+        for op in r['data']['attributes']['uploadOperations']:
+            req = urllib.request.Request(op['url'], method=op['method'], data=data[op['offset']:op['offset'] + op['length']],
+                                         headers={h['name']: h['value'] for h in op.get('requestHeaders', [])})
+            urllib.request.urlopen(req).read()
+        r = api('PATCH', f"/v1/appScreenshots/{sid}", {'data': {'type': 'appScreenshots', 'id': sid, 'attributes': {'uploaded': True, 'sourceFileChecksum': hashlib.md5(data).hexdigest()}}})
+        print('   ', dtype, os.path.basename(f), 'ok' if r else 'FAILED')
+have_v = {l['attributes']['locale']: l for l in api('GET', f"/v1/appStoreVersions/{ver['id']}/appStoreVersionLocalizations")['data']}
+en_types = [s['attributes']['screenshotDisplayType'] for s in api('GET', f"/v1/appStoreVersionLocalizations/{have_v['en-US']['id']}/appScreenshotSets")['data']]
+print('  en-US screenshot types', en_types)
+iph = sorted([t for t in en_types if t.startswith('APP_IPHONE')], key=lambda t: ('67' not in t, '69' not in t))[:1]
+ipd = [t for t in en_types if t.startswith('APP_IPAD_PRO_3GEN_129') or t == 'APP_IPAD_PRO_129'][:1]
+for loc in T:
+    if loc not in have_v: continue
+    print('  screenshots', loc)
+    for dtype, kind in [(t, 'iphone') for t in iph] + [(t, 'ipad') for t in ipd]:
+        upload_set(have_v[loc]['id'], dtype, sorted(glob.glob(os.path.join(SHOTS, loc, kind, '*.jpg'))))
