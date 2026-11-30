@@ -72,6 +72,14 @@ jobs:
           EN_NOTES: "New App Store pages in Portuguese and Spanish. Same chaotic football: the Daily Match brings a new opponent and a new twist every day, and you can play sideways on your iPhone too."
           STEP: write
         run: python3 .github/asc-review/asc_mm_locales.py
+      - name: Submit Studs Up 0.6.5
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUNDLE: com.studsup.game
+          VER: "0.6.5"   # Boss said 30 Nov 10:29 UTC "Just send all as you complete"
+        run: python3 .github/asc-review/asc_submit_version.py
       - name: Submit Marble Mayhem 1.0.19
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
