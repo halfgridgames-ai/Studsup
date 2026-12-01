@@ -11,9 +11,11 @@ DEST="$HERE/www"
 
 rm -rf "$DEST"
 mkdir -p "$DEST"
-for name in career comm crowd lib music sfx models teams icon-192.png icon-512.png logo.png logo@2x.png privacy.html terms.html; do
+for name in career comm crowd lib music sfx teams icon-192.png icon-512.png logo.webp logo@2x.webp privacy.html terms.html; do
   cp -R "$ROOT/$name" "$DEST/"
 done
+# Only the models the game uses, compressed (see tools/slim-models.mjs).
+node "$HERE/tools/slim-models.mjs" "$ROOT" "$DEST"
 cp -R "$HERE"/web-extra/* "$DEST/"
 
 python3 - "$ROOT/index.html" "$DEST/index.html" <<'PY'
