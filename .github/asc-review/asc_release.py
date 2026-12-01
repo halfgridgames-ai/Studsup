@@ -8,6 +8,7 @@ import jwt
 KEY_ID, ISSUER, P8 = os.environ['ASC_KEY_ID'], os.environ['ASC_ISSUER_ID'], os.environ['ASC_KEY_P8']
 BUNDLE, VER, BUILD, STEP = os.environ['BUNDLE'], os.environ['VER'], os.environ['BUILD'], os.environ.get('STEP', 'status')
 NOTES = os.environ['NOTES']
+NOTES_BY_LOCALE = json.loads(os.environ.get('NOTES_BY_LOCALE') or '{}')  # optional {locale: notes}; others get NOTES
 EDITABLE = {'PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY'}
 def api(method, path, body=None):
     now = int(time.time())
@@ -51,7 +52,7 @@ if not v:
     v = r['data']; print('  created version', VER)
 for l in api('GET', f"/v1/appStoreVersions/{v['id']}/appStoreVersionLocalizations")['data']:
     r = api('PATCH', f"/v1/appStoreVersionLocalizations/{l['id']}", {'data': {'type': 'appStoreVersionLocalizations', 'id': l['id'],
-             'attributes': {'marketingUrl': 'https://halfgridgames-ai.github.io', 'whatsNew': NOTES}}})
+             'attributes': {'marketingUrl': 'https://halfgridgames-ai.github.io', 'whatsNew': NOTES_BY_LOCALE.get(l['attributes']['locale'], NOTES)}}})
     print('  notes', l['attributes']['locale'], 'ok' if r else 'FAILED')
 builds = [b for b in api('GET', f'/v1/builds?filter[app]={app}&filter[preReleaseVersion.version]={VER}&sort=-uploadedDate&limit=4')['data'] if b['attributes']['processingState'] == 'VALID']
 b = next((x for x in builds if x['attributes']['version'] == BUILD), builds[0] if builds else None)
