@@ -1289,7 +1289,7 @@ const modeBtn=(k,ic,t,sub,art,st)=>'<button type="button" class="mode '+k+'" dat
 function openHome(){paused=false;if(state!=='title'){stopDance(true);endTour();state='title';}
   const ts=tourState(),me=CLUBS[pickMe],prog=ts.r>=TOUR.length?'World champions! Play it again':'Region '+(ts.r+1)+' of '+TOUR.length+' · '+TOUR[ts.r].icon+' '+TOUR[ts.r].name;
   showMenu('<div class="hrow"><span class="coins"></span><span style="flex:1"></span><button type="button" class="shopbtn" id="shopBtn">SHOP</button><button type="button" class="iconbtn" id="setBtn" aria-label="Settings">⚙</button></div>'+
-    '<h1 class="logo logoimg"><img src="logo.png" srcset="logo.png 1x, logo@2x.png 2x" alt="Studs Up: Red Card Football" onerror="this.parentNode.classList.remove(\'logoimg\');this.parentNode.innerHTML=\'STUDS <em>UP</em><small>RED CARD FOOTBALL</small>\'"></h1>'+
+    '<h1 class="logo logoimg"><img src="logo.webp" srcset="logo.webp 1x, logo@2x.webp 2x" alt="Studs Up: Red Card Football" onerror="this.parentNode.classList.remove(\'logoimg\');this.parentNode.innerHTML=\'STUDS <em>UP</em><small>RED CARD FOOTBALL</small>\'"></h1>'+
     '<div class="modes">'+modeBtn('career','🏆','CAREER',prog+(ts.r<TOUR.length?'</span><span class="pips">'+[0,1,2].map(j=>'<i'+(j<ts.m?' class="on"':'')+'></i>').join(''):''),'','--mc:#ffc23a;--zbg:url('+WT_ART[Math.min(ts.r,TOUR.length-1)]+')')+
       (dailyDone()?'':(()=>{const d=dailyMatchDef(),o=dmOpp(d);return modeBtn('daily','📅','DAILY MATCH','VS '+CLUBS[o].name+' · '+d.twist.name,'<img src="teams/'+CLUBS[o].key+'.webp" alt="" onerror="this.remove()">','');})())+
       modeBtn('single','⚽','SINGLE MATCH','Any two teams, one match','<img src="teams/'+me.key+'.webp" alt="" onerror="this.remove()">','--mc:'+me.col)+
@@ -2935,7 +2935,9 @@ const RIG_FILES={};  // kind -> 'models/<file>.glb'; filled from models/models.j
 const RIGS={},RIG_H=31;let rigLibs=null;
 const rigQ=()=>new THREE.Quaternion(),DOWN=new THREE.Vector3(0,-1,0);
 function rigLoadLibs(){if(rigLibs)return rigLibs;const ld=src=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=no;document.head.appendChild(e);});
-  rigLibs=ld('lib/GLTFLoader.js').then(()=>ld('lib/SkeletonUtils.js'));return rigLibs;}
+  rigLibs=ld('lib/GLTFLoader.js').then(()=>ld('lib/SkeletonUtils.js')).then(()=>ld('lib/DRACOLoader.js'));return rigLibs;}
+// The app build stores the team models Draco-compressed (android-app/tools/slim-models.mjs); the decoder in lib/draco/ is only fetched when a compressed file is loaded.
+let rigDraco=null;function gltfLoader(){const l=new THREE.GLTFLoader();if(THREE.DRACOLoader){rigDraco=rigDraco||new THREE.DRACOLoader().setDecoderPath('lib/draco/');l.setDRACOLoader(rigDraco);}return l;}
 // Find the limb bones by name (Mixamo, Meshy/Blender ".L/.R" and "_l/_r" styles) and sort left/right by where they sit.
 function rigFind(root){const all=[];root.traverse(o=>{if(o.isBone)all.push(o);});
   const norm=n=>n.toLowerCase().replace(/^.*:/,'').replace(/^mixamorig\d*/,'').replace(/(^|[._\s-])(left|right|l|r)(?=$|[._\s-])/g,'').replace(/left|right/g,'').replace(/[._\s-]/g,'');
@@ -2947,9 +2949,15 @@ function charLook(mat){if(!mat||mat.userData.look)return;mat.userData.look=1;
   mat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <output_fragment>',
     'float rimF=1.0-max(dot(normalize(normal),normalize(vViewPosition)),0.0);outgoingLight+=vec3(1.0,0.96,0.88)*pow(rimF,3.0)*0.32;\n#include <output_fragment>');};
   mat.needsUpdate=true;}
+// Compressed app models reorder their vertices, so they carry the exact vertices the size check above would have picked from the
+// original file (android-app/tools/slim-models.mjs); every team then gets exactly the same size as before.
+function rigSampleGeo(g){const r=g.userData&&g.userData.rigSample;if(!r)return g;if(r.geo)return r.geo;const ng=new THREE.BufferGeometry();
+  const arr=(t,b64)=>{const u=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));return new ({f32:Float32Array,u8:Uint8Array,u16:Uint16Array,u32:Uint32Array,i8:Int8Array,i16:Int16Array}[t])(u.buffer);};
+  for(const n in r.attrs){const a=r.attrs[n];ng.setAttribute(n,new THREE.BufferAttribute(arr(a.type,a.data),a.size,a.normalized));}
+  Object.defineProperty(r,'geo',{value:ng});return ng;}
 function rigPrepare(gltf,opt){const root=gltf.scene;root.updateMatrixWorld(true);root.traverse(o=>{if(o.isMesh)charLook(o.material);});
-  const box=new THREE.Box3();const v=new THREE.Vector3();root.traverse(o=>{if(!o.isMesh)return;const pos=o.geometry.attributes.position,st=Math.max(1,pos.count/400|0);  // skinned vertices as actually drawn
-    if(o.isSkinnedMesh)o.skeleton.update();for(let i=0;i<pos.count;i+=st){if(o.isSkinnedMesh){o.boneTransform(i,v);v.applyMatrix4(o.matrixWorld);}else v.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);box.expandByPoint(v);}});
+  const box=new THREE.Box3();const v=new THREE.Vector3();root.traverse(o=>{if(!o.isMesh)return;const g0=o.geometry,g=rigSampleGeo(g0),pos=g.attributes.position,st=g===g0?Math.max(1,pos.count/400|0):1;  // skinned vertices as actually drawn
+    o.geometry=g;if(o.isSkinnedMesh)o.skeleton.update();for(let i=0;i<pos.count;i+=st){if(o.isSkinnedMesh){o.boneTransform(i,v);v.applyMatrix4(o.matrixWorld);}else v.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);box.expandByPoint(v);}o.geometry=g0;});
   const f=rigFind(root),an=animalKind(f.all);if(!an&&(f.ul.length<2||f.ll.length<2||f.ua.length<2||f.la.length<2)){console.warn('rig: limb bones not found',f);return null;}
   const wp=b=>b.getWorldPosition(new THREE.Vector3());
   // which way the model faces: toes point forward if there are toe bones, otherwise trust glTF (+Z) unless told to flip
@@ -2959,7 +2967,7 @@ function rigPrepare(gltf,opt){const root=gltf.scene;root.updateMatrixWorld(true)
   let h=box.max.y-box.min.y,y0=box.min.y;const span=(by1-by0)||1;if(!(h>span*0.95&&h<span*1.7)){h=span*1.15;y0=by0-span*0.03;}  // odd skins: size from the skeleton instead
   return an?{gltf,flip,scale:RIG_H/h*(ANIMAL[an].size||1),minY:y0,anims:[],animal:an,clips:{}}:{gltf,flip,scale:RIG_H/h,minY:y0,anims:gltf.animations||[]};}
 function rigLoad(kind,url,opt){if(RIGS[kind])return RIGS[kind];
-  const U=rigLoad.urls||(rigLoad.urls={});U[url]=U[url]||rigLoadLibs().then(()=>new Promise((ok,no)=>new THREE.GLTFLoader().load(url,ok,null,no)));
+  const U=rigLoad.urls||(rigLoad.urls={});U[url]=U[url]||rigLoadLibs().then(()=>new Promise((ok,no)=>gltfLoader().load(url,ok,null,no)));
   RIGS[kind]=U[url].then(g=>{const r=rigPrepare(g,opt);RIGS[kind]=r;if(r)anBake(r);if(r&&R)buildModels();return r;})
     .catch(e=>{console.warn('rig load failed',url,e);RIGS[kind]=null;});return RIGS[kind];}
 function makeRigged(p,rig,TT){if(rig.animal)return makeAnimal(p,rig,TT);
@@ -3963,7 +3971,7 @@ function makeHuman(p,TT){
 }
 const MAKERS={human:p=>makeHuman(p),penguin:p=>makePenguin(p),bear:p=>makeBeast(p,'bear'),roo:p=>makeBeast(p,'roo'),gorilla:p=>makeBeast(p,'gorilla'),
   granny:p=>makeHuman(p),ninja:p=>makeHuman(p),riot:p=>makeHuman(p),alien:p=>makeHuman(p),dolphin:p=>makeBeast(p,'dolphin')};
-function anLoad(url){rigLoadLibs().then(()=>new Promise((ok,no)=>new THREE.GLTFLoader().load(url,ok,null,no))).then(g=>{ANIMSRC=g;for(const k in RIGS){const r=RIGS[k];if(r&&r.gltf)anBake(r);}if(R)buildModels();}).catch(e=>console.warn('anims failed',e));}
+function anLoad(url){rigLoadLibs().then(()=>new Promise((ok,no)=>gltfLoader().load(url,ok,null,no))).then(g=>{ANIMSRC=g;for(const k in RIGS){const r=RIGS[k];if(r&&r.gltf)anBake(r);}if(R)buildModels();}).catch(e=>console.warn('anims failed',e));}
 function rigFor(kind){const url=RIG_FILES[kind];if(!url)return null;const r=RIGS[kind];if(r&&r.gltf)return r;if(r===undefined)rigLoad(kind,url,RIG_FILES[kind+'@']);return null;}
 function buildModels(){for(const m of R.models)R.scene.remove(m.g);R.models=players.map(p=>{const k=TEAMS[p.team].kind,rg=rigFor(k);const m=rg?makeRigged(p,rg):(MAKERS[k]||MAKERS.human)(p);R.scene.add(m.g);return m;});
   const rr=rigFor('referee');if(rr&&R.refModel&&!R.refModel.rig){R.scene.remove(R.refModel.g);R.refModel=makeRigged(ref,rr,{gk:'#16191f'});R.scene.add(R.refModel.g);}}
