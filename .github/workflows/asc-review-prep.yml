@@ -38,7 +38,7 @@ jobs:
           BUILD: "127"
           NOTES: "Four new moves: a running shot, the keeper's scoop save, a slick dribble and a 360 spin. The game is also about 20 MB smaller to download, and the Daily Match still brings a new opponent and a new twist every day."
           NOTES_BY_LOCALE: '{"pt-BR": "Quatro novos movimentos: chute na corrida, defesa do goleiro agarrando a bola, drible rápido e giro de 360°. O jogo também ficou cerca de 20 MB menor para baixar, e a Partida Diária continua trazendo um novo adversário e uma nova surpresa todos os dias.", "es-MX": "Cuatro movimientos nuevos: tiro en carrera, atajada del portero, regate veloz y giro de 360°. El juego también pesa unos 20 MB menos al descargarlo, y el Partido Diario sigue trayendo un rival y una sorpresa nuevos cada día."}'
-          STEP: submit   # Boss said "send them" 1 Dec 19:56 UTC for SU 0.6.6
+          STEP: status   # submitted 1 Dec ~20:00 UTC on Boss "send them"; WAITING_FOR_REVIEW
         run: python3 .github/asc-review/asc_release.py
       - name: Marble Mayhem 1.0.18
         env:
