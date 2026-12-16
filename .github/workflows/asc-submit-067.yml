@@ -1,0 +1,26 @@
+# Sends Studs Up 0.6.7 to App Store review (update to a live game; Boss: "you press submit", 16 Dec 2026).
+name: App Store submit 0.6.7
+on:
+  push:
+    branches: [claude/project-thread-cfsrkl]
+permissions:
+  contents: read
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install pyjwt cryptography
+      - name: Studs Up 0.6.7
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUNDLE: com.studsup.game
+          VER: "0.6.7"
+          BUILD: "133"
+          NOTES: "Quicker first matches: your first two games now last 90 seconds, so you get straight to the rewards, the World Tour and the Daily Match."
+          NOTES_BY_LOCALE: '{"pt-BR": "Primeiras partidas mais rápidas: seus dois primeiros jogos agora duram 90 segundos, para você chegar logo às recompensas, ao World Tour e à Partida Diária.", "es-MX": "Primeros partidos más rápidos: tus dos primeros juegos ahora duran 90 segundos, para que llegues directo a las recompensas, al World Tour y al Partido Diario."}'
+          STEP: submit
+        run: python3 .github/asc-review/asc_release.py
