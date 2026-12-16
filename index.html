@@ -750,7 +750,9 @@ addEventListener('resize',resize);addEventListener('orientationchange',()=>setTi
 
 // ---------- constants ----------
 const W=1100,H=700,CX=W/2,CY=H/2,GH=70,BAR=42,GD=30,BOX_D=170,BOX_H=200,SIX_D=60,SIX_H=110;
-const RUN=150,SPRINT=212,MATCH=180,ZP=0.7;
+const RUN=150,SPRINT=212,ZP=0.7;let MATCH=180;const ROOKIE_MATCHES=2,ROOKIE_LEN=90;
+const FPS={n:0,t0:0,away:false};(function fpsTick(){FPS.n++;requestAnimationFrame(fpsTick);})();
+function fpsNow(){const s=(performance.now()-FPS.t0)/1000;return s>1?Math.round(FPS.n/s):0;}
 const PI=Math.PI,rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,hyp=Math.hypot;
 const dist=(a,b)=>hyp(a.x-b.x,a.y-b.y);
 // Pick-able sides. Names run GK, DEF, DEF, MID, MID, FWD.
@@ -908,6 +910,8 @@ function kickoff(team){
 }
 let matchHits=0;
 function newMatch(){CLIP.blob=null;
+  // First matches are shorter: most new players left before full time (GA, Dec 2026).
+  MATCH=(!NET.on&&!AUTO&&(wallet.matches||0)<ROOKIE_MATCHES)?ROOKIE_LEN:180;FPS.n=0;FPS.t0=performance.now();FPS.away=false;
   matchHits=0;TD[0]=TD[1]=null;applyTeams();makeTeams();celeb=null;if(R)buildModels();clock=0;HUMS[0]=HUMS[1]=null;CT[0]=mkCtl();CT[1]=mkCtl();NET.seen={};
   parts.length=0;pops.length=0;Object.assign(ref,{down:0,lz:0,lvz:0,vx:0,vy:0,revenge:null,cardT:0,off:refMode===0});replay=null;replayOn=false;
   kickoff(0);sfx('whistle');commReset();comm('kickoff',{t:0},2);coachStart();
@@ -963,7 +967,7 @@ document.querySelectorAll('.pad button').forEach(b=>{const k=b.dataset.b;
 function appAway(on){
   try{if(AC){if(on)AC.suspend();else AC.resume();}}catch(e){}
   if(on){try{if(clipNow){clipNow.pause();clipNow=null;}}catch(e){}
-    if(!NET.on&&!paused&&state!=='title'&&state!=='full')togglePause();}
+    if(!NET.on&&!paused&&state!=='title'&&state!=='full'){if(!FPS.away){FPS.away=true;track('match_away',{mode:matchMode(),at:Math.round(clock),secs:MATCH,fps:fpsNow(),matches_played:wallet.matches||0});}togglePause();}}
 }
 document.addEventListener('visibilitychange',()=>appAway(document.hidden));
 document.addEventListener('pause',()=>appAway(true));      // Capacitor app going to the background
@@ -1718,7 +1722,7 @@ function togglePause(){if(state==='title'||state==='full')return;
 function openPause(){showMenu('<h2 class="ptitle">PAUSED</h2><button class="go" id="resBtn" type="button">RESUME</button><div class="setlist">'+quickRows()+'</div>'+
     '<div class="brow">'+(CLIP.blob?'<button type="button" class="ghost" id="clipBtn2">📤 SHARE LAST GOAL</button>':'')+'<button type="button" class="ghost" id="fsBtn2">FULL SCREEN</button><button type="button" class="ghost" id="quitBtn">'+(NET.on?'LEAVE MATCH':tourMatch?'QUIT TO CAREER':'QUIT MATCH')+'</button></div>','menu pz');
   bindSegs();{const c2=document.getElementById('clipBtn2');if(c2)c2.onclick=()=>clipShare();}document.getElementById('resBtn').onclick=togglePause;document.getElementById('fsBtn2').onclick=()=>toggleFull();
-  document.getElementById('quitBtn').onclick=()=>{const t=!!tourMatch;if(NET.on)netLeave();openHome();if(t)openTour();};}
+  document.getElementById('quitBtn').onclick=()=>{track('match_quit',{mode:matchMode(),at:Math.round(clock),secs:MATCH,score:TEAMS[0].score+'-'+TEAMS[1].score,fps:fpsNow(),matches_played:wallet.matches||0});const t=!!tourMatch;if(NET.on)netLeave();openHome();if(t)openTour();};}
 pauseBtn.addEventListener('click',()=>{togglePause();pauseBtn.blur();});
 const camBtn=document.getElementById('camBtn');
 const camLabel=()=>{camBtn.textContent='CAM: '+CAMS[camMode];};camLabel();
@@ -1748,7 +1752,7 @@ function ftCheer(win,earned,conq){const el=document.getElementById('earnTot');
 function fullTime(){
   stopDance(true);state='full';sfx('long');const a=TEAMS[0].score,b=TEAMS[1].score;comm('full',{},3);
   const verdict=a>b?'You win. The ref never stood a chance.':a<b?'Beaten by the '+TEAMS[1].name.toLowerCase()+'. Get your studs sharpened.':'All square. Nobody walked off happy.';
-  track('match_end',{mode:matchMode(),result:a>b?'win':a<b?'loss':'draw',goals_for:a,goals_against:b,big_hits:matchHits,matches_played:(wallet.matches||0)+1});
+  track('match_end',{mode:matchMode(),secs:MATCH,fps:fpsNow(),result:a>b?'win':a<b?'loss':'draw',goals_for:a,goals_against:b,big_hits:matchHits,matches_played:(wallet.matches||0)+1});
   // ads (and the consent form where the law needs one) start after the first finished match, not at launch
   setTimeout(()=>{try{MZ()&&MZ().startAds&&MZ().startAds();}catch(e){}},1500);
   const wasTour=tourMatch,wasDaily=dailyMatch;let tourWin=0,tourMsg='',conq=-1,dmBonus=0,dmCoin=0;
