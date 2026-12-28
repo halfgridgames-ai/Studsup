@@ -33,8 +33,10 @@ app-release-unsigned.aab upload`, or set the secrets `SU_KEYSTORE_BASE64`,
 Bump `versionCode` (and `versionName`) in `android/app/build.gradle` for every Play upload.
 0.5.2 was versionCode 29.
 
-Icons: `python3 tools/make-icons.py` rebuilds the launcher icons and splash from
-`../icon-512.png`, `tools/icon-logo.png` and `tools/icon-background.png`.
+Icons: `python3 tools/make-icons.py ../store/icon-1024.png` rebuilds the launcher icons
+(legacy + adaptive) and splash from the 1024 master icon. Also copy the master to
+`ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png` and resize it to
+`../icon-512.png`, `../icon-192.png` and `../store/play-icon-512.png`.
 
 ## Analytics (Firebase)
 
