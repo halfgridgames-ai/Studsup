@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Generate Android launcher icons + splash images from ../icon-512.png (the game icon at the repo root).
+For best quality pass the 1024 master: python3 tools/make-icons.py ../store/icon-1024.png
 
 Usage (from android-app/):  python3 tools/make-icons.py [path/to/icon.png]
 Re-run whenever the game icon changes. Needs Pillow (pip install pillow).
@@ -40,27 +41,32 @@ def legacy(src, px, kind):
     return canvas
 
 
+def adaptive_bg(src, px):
+    # Full-bleed art for the adaptive icon. The launcher shows only the centre 72 of 108dp,
+    # so the art is drawn at ~84dp (a slight zoom, faces and ball stay in view) over a
+    # blurred, stretched copy of itself that fills the parallax margin.
+    from PIL import ImageFilter
+    fill = src.convert("RGB").resize((px, px), Image.LANCZOS).filter(ImageFilter.GaussianBlur(px / 20))
+    inner = round(px * 84 / 108)
+    art = src.convert("RGB").resize((inner, inner), Image.LANCZOS)
+    fill.paste(art, ((px - inner) // 2, (px - inner) // 2))
+    return fill
+
+
 def main():
-    global LOGO, GLOW
     src = Image.open(SRC).convert("RGBA")
-    LOGO = Image.open(os.path.join(HERE, "icon-logo.png")).convert("RGBA")
-    GLOW = Image.open(os.path.join(HERE, "icon-background.png")).convert("RGB")
     for name, scale in DENSITIES.items():
         d = os.path.join(RES, "mipmap-" + name)
         os.makedirs(d, exist_ok=True)
         px = round(48 * scale)
         legacy(src, px, "square").save(os.path.join(d, "ic_launcher.png"))
         legacy(src, px, "circle").save(os.path.join(d, "ic_launcher_round.png"))
-        # Adaptive icon: 108dp layers, launcher shows the centre 72dp (safe circle 66dp).
-        # Foreground = the logo on transparency, sized to the safe circle so no letters get cut;
-        # background = the red/blue glow from the store icon.
+        # Adaptive icon: 108dp layers, launcher shows the centre 72dp.
+        # The icon is a full-bleed illustration, so it all goes in the background layer
+        # and the foreground stays transparent.
         fg_px = round(108 * scale)
-        fg = Image.new("RGBA", (fg_px, fg_px), (0, 0, 0, 0))
-        logo = LOGO.copy()
-        logo.thumbnail((round(fg_px * 0.56),) * 2, Image.LANCZOS)
-        fg.alpha_composite(logo, ((fg_px - logo.width) // 2, (fg_px - logo.height) // 2))
-        fg.save(os.path.join(d, "ic_launcher_foreground.png"))
-        GLOW.resize((fg_px, fg_px), Image.LANCZOS).save(os.path.join(d, "ic_launcher_background.png"))
+        Image.new("RGBA", (fg_px, fg_px), (0, 0, 0, 0)).save(os.path.join(d, "ic_launcher_foreground.png"))
+        adaptive_bg(src, fg_px).save(os.path.join(d, "ic_launcher_background.png"))
 
     # Splash screens (shown while the WebView boots): icon centred on the game background colour.
     for f in os.listdir(RES):
